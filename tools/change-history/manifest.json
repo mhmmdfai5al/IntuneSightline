@@ -1,8 +1,8 @@
 {
   "id": "change-history",
   "name": "Change history",
-  "description": "Who changed what and when, from the Intune audit log. Includes deletions and renames.",
-  "note": "Intune's audit API can only filter on date and activity type. A policy or account filter is applied after collection, so the run time is set by how many events happened in the window, not by how many match. A large tenant can produce well over 100,000 events in a week, and reading them takes minutes. Narrow the dates or set an activity type to make it faster.",
+  "description": "Who changed what and when, from the Intune audit log: for a policy, for an account, or as a timeline for one device. Includes deletions and renames.",
+  "note": "Pick a device, a policy or who made the change - at least one is needed. Intune's audit API filters only on date and activity type, so everything else is matched after every event in the window has been read: the number of days sets the run time. An activity type is the one filter Intune applies itself, so it is the way to make a run faster.",
   "category": "Audit",
   "version": "1.4.1",
   "entryPoint": "Invoke-Tool.ps1",
@@ -10,6 +10,12 @@
     "DeviceManagementApps.Read.All"
   ],
   "optionalScopes": [
+    {
+      "scopes": [
+        "DeviceManagementManagedDevices.Read.All"
+      ],
+      "affects": "device timeline"
+    },
     {
       "scopes": [
         "DeviceManagementRBAC.Read.All",
@@ -35,45 +41,23 @@
   ],
   "fields": [
     {
-      "id": "fromDate",
-      "type": "text",
-      "label": "From date",
-      "placeholder": "2026-08-28",
-      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
-      "patternMessage": "Use YYYY-MM-DD",
-      "hint": "Graph holds two years of audit events. Leave blank for seven days ago."
-    },
-    {
-      "id": "toDate",
-      "type": "text",
-      "label": "To date",
-      "placeholder": "2026-09-04",
-      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
-      "patternMessage": "Use YYYY-MM-DD",
-      "hint": "Inclusive. Leave blank for now."
-    },
-    {
-      "id": "activityType",
-      "type": "text",
-      "label": "Activity type (optional)",
-      "placeholder": "Delete DeviceConfiguration",
-      "hint": "Filtered by Intune itself, so this is the one option that genuinely makes the query smaller. Enter a wrong value and the valid list is returned."
-    },
-    {
-      "id": "objectName",
-      "type": "text",
-      "label": "Policy name or ID (optional)",
-      "placeholder": "leave blank to see everything that changed",
-      "hint": "An ID is exact and survives renames. A name is matched as recorded at the time, so a renamed policy may have history under both."
+      "id": "days",
+      "type": "number",
+      "label": "Days",
+      "required": true,
+      "default": 7,
+      "min": 1,
+      "max": 14,
+      "hint": "How many days back to read, up to 14. Each day adds every audit event the tenant recorded that day."
     },
     {
       "id": "userPrincipalName",
       "type": "text",
-      "label": "Changed by (optional)",
+      "label": "Changed by",
       "placeholder": "someone@contoso.com",
       "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
       "patternMessage": "Enter a full user principal name, such as someone@contoso.com",
-      "hint": "Filled alongside a policy above, both must match."
+      "hint": "Works on its own, or narrows a device or policy below."
     },
     {
       "id": "resolveRoles",
@@ -81,6 +65,36 @@
       "label": "Look up each actor's current Intune role",
       "default": true,
       "hint": "Roles are read as they are now, not as they were at the time of the change. Needs DeviceManagementRBAC.Read.All."
+    },
+    {
+      "id": "device",
+      "type": "text",
+      "label": "Device name or serial",
+      "group": "Device",
+      "placeholder": "PC-0142 or 5CG1234ABC",
+      "hint": "A timeline of changes and remote actions on this device, including actions users started from Company Portal."
+    },
+    {
+      "id": "deviceActivityType",
+      "type": "text",
+      "label": "Device activity type (optional)",
+      "group": "Device",
+      "hint": "Filtered by Intune itself. Checked against Intune's Device audit category; a wrong value returns the valid list."
+    },
+    {
+      "id": "objectName",
+      "type": "text",
+      "label": "Policy name or ID",
+      "group": "Policy",
+      "hint": "An ID is exact and survives renames. A name is matched as recorded at the time, so a renamed policy may have history under both."
+    },
+    {
+      "id": "policyActivityType",
+      "type": "text",
+      "label": "Policy activity type (optional)",
+      "group": "Policy",
+      "placeholder": "Delete DeviceConfiguration",
+      "hint": "Filtered by Intune itself. A wrong value returns the valid list."
     }
   ],
   "order": 1,

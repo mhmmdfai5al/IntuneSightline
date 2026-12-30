@@ -53,7 +53,7 @@ Each tool here answers one of those.
 | Android device journey | How an Android device was enrolled, the groups that resulted, and everything that reaches it |
 | Assignment inventory | One row per assignment: what targets what, across the whole tenant |
 | Bulk group membership export | Resolves a list of device names or serial numbers to the Entra Object IDs needed to bulk-add them to a group |
-| Change history | Who changed what and when, from the Intune audit log. Includes deletions and renames |
+| Change history | Who changed what and when, for one device, policy or account over up to 14 days. For a device, a timeline of changes and remote actions, including resets users started themselves. Includes deletions and renames |
 | Orphaned and unassigned | Finds policies, scripts and filters that nothing is assigned to or that target nothing |
 | Recover scripts | Pulls script bodies out of Intune and writes them to disk as files |
 | Windows device journey | How a Windows device was enrolled, the groups that resulted, and everything that reaches it |
@@ -126,7 +126,7 @@ See [docs/architecture.md](docs/architecture.md) for the tool contract and the r
 
 | Permission | Device journeys | Inventory and Orphaned | Recover scripts | Change history | Bulk export |
 |:---|:---:|:---:|:---:|:---:|:---:|
-| `DeviceManagementManagedDevices.Read.All` | ● | | | | ● |
+| `DeviceManagementManagedDevices.Read.All` | ● | | | ○ | ● |
 | `DeviceManagementConfiguration.Read.All` | ● | ● | | | |
 | `DeviceManagementServiceConfig.Read.All` | ● | | | | |
 | `DeviceManagementApps.Read.All` | ○ | ○ | *either* | ● | |
@@ -177,8 +177,9 @@ listed on the page once you connect. See [SECURITY.md](SECURITY.md).
   `deviceManagement/intents` and `configurationPolicies`. Querying one silently misses
   the other, so both are read.
 - **Audit filtering is limited to date and activity type.** The actor and the affected
-  resource are nested objects Intune will not filter on, so a "changed by" filter is
-  applied after collection. Run time follows how many events happened, not how many match.
+  resource are nested objects Intune will not filter on, so a device, policy or "changed
+  by" filter is applied after collection. Run time follows how many events happened in
+  the chosen days, not how many match.
 - **Entra does not record when a device joined a dynamic group.** Reports show how
   membership arises, not when it began.
 - **Conditional Access, on-premises Group Policy and local policy are out of scope.**

@@ -148,6 +148,12 @@ main { max-width: 940px; margin: 0 auto; padding: 22px 24px 60px; }
 .checks { display: flex; flex-wrap: wrap; gap: 8px 18px; }
 .checks label { display: flex; align-items: center; gap: 7px; font-size: 13px; }
 .hint { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.field-group {
+  margin: 22px 0 -4px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
 .error { color: var(--bad); font-size: 13px; margin: 8px 0 0; }
 
 button.run, button.ghost {

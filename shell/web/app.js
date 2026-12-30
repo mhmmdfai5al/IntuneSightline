@@ -291,6 +291,33 @@ function buildField(field) {
   if (field.placeholder) input.placeholder = field.placeholder;
   wrap.appendChild(input);
 
+  // Optional bounds on a number field. The server checks them again before a
+  // run; this only saves a round trip.
+  const hasMin = field.type === 'number' && typeof field.min === 'number';
+  const hasMax = field.type === 'number' && typeof field.max === 'number';
+  if (hasMin || hasMax) {
+    if (hasMin) input.min = field.min;
+    if (hasMax) input.max = field.max;
+    input.step = 1;
+    const note = document.createElement('p');
+    note.className = 'hint bad';
+    note.hidden = true;
+    note.textContent = hasMin && hasMax ? 'Enter a whole number from ' + field.min + ' to ' + field.max + '.'
+      : hasMin ? 'Enter a whole number, ' + field.min + ' or more.'
+      : 'Enter a whole number, ' + field.max + ' or less.';
+    wrap.appendChild(note);
+
+    const check = () => {
+      const raw = input.value.trim();
+      const n = Number(raw);
+      const bad = raw !== '' && (!Number.isInteger(n) || (hasMin && n < field.min) || (hasMax && n > field.max));
+      note.hidden = !bad;
+      input.classList.toggle('invalid', bad);
+      input.dispatchEvent(new CustomEvent('sightline-validity', { bubbles: true }));
+    };
+    input.addEventListener('input', check);
+  }
+
   // Live format feedback, so a typo is caught before a long collection runs.
   if (field.pattern) {
     const rx = new RegExp(field.pattern);
@@ -384,7 +411,18 @@ function renderTool(tool, options) {
   }
 
   const readers = {};
+  let lastGroup = null;
   (tool.fields || []).forEach(field => {
+    // Consecutive fields sharing a group sit under one sub-heading.
+    const group = field.group || null;
+    if (group && group !== lastGroup) {
+      const heading = document.createElement('p');
+      heading.className = 'field-group';
+      heading.textContent = group;
+      body.appendChild(heading);
+    }
+    lastGroup = group;
+
     const built = buildField(field);
     body.appendChild(built.node);
     readers[field.id] = built.read;

@@ -305,7 +305,26 @@ foreach ($tool in $tools) {
     }
 
     $baseline = Get-SightlineBaselineParameters -Tool $tool -Device $device
-    $variations = @(Get-SightlineTestVariations -Tool $tool -Baseline $baseline)
+
+    # Change history needs a device, a policy or an account before it runs.
+    # Test the two it can be given without knowing the tenant: the first
+    # device entered above, and the account signed in for this test.
+    if ($tool.Id -eq 'change-history') {
+        $variations = [System.Collections.Generic.List[object]]::new()
+        if ($givenDevices.Count -gt 0) {
+            $byDevice = $baseline.Clone(); $byDevice['device'] = $givenDevices[0]
+            foreach ($v in @(Get-SightlineTestVariations -Tool $tool -Baseline $byDevice)) {
+                $v.Label = "device: $($v.Label)"; $variations.Add($v)
+            }
+        }
+        $byAccount = $baseline.Clone(); $byAccount['userPrincipalName'] = (Get-SightlineAuthState).Account
+        foreach ($v in @(Get-SightlineTestVariations -Tool $tool -Baseline $byAccount)) {
+            $v.Label = "changed by: $($v.Label)"; $variations.Add($v)
+        }
+        $variations = @($variations)
+    } else {
+        $variations = @(Get-SightlineTestVariations -Tool $tool -Baseline $baseline)
+    }
     Write-Host "  $($tool.Name): $($variations.Count) case(s)" -ForegroundColor Cyan
 
     foreach ($case in $variations) {

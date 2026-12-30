@@ -7,9 +7,27 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+Not yet released: versions are applied once the live test passes. Planned: app 1.4.0,
+Change history 2.0.0.
+
+### Added
+- Change history can show a timeline for one device: every change from the Intune
+  audit log and every remote action from Intune's device actions record, in time order,
+  as an HTML report and a workbook. Includes who acted, flags wipes, retires, deletes
+  and resets as high impact, and marks actions the device's own user started. A device
+  no longer in Intune is matched by the name recorded at the time.
+- Form fields can carry a `group` sub-heading, and number fields a `min` and `max`
+  that are checked in the browser and again on the server.
+
 ### Changed
+- Change history (breaking): a single **Days** field, 1 to 14, replaces From and To.
+  Every run now needs a device, a policy or who made the change; a dates-only run of
+  the whole tenant is no longer offered. Activity type is split into a device activity
+  type and a policy activity type, each checked against the matching Intune categories.
 - README screenshots show the current version and all nine tools, made from
   fictional tenant data.
+- Bulk group membership export shows a short description on its card, like every
+  other tool, instead of its full description.
 
 ## [1.3.2] - 2026-11-24
 

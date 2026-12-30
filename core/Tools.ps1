@@ -55,13 +55,24 @@ function Get-SightlineTools {
 
         # Appended by core so the choice is identical everywhere and no tool
         # has to declare it. Tools read $Parameters.outputFormat.
-        $fields += [pscustomobject]@{
+        $outputField = [pscustomobject]@{
             id      = 'outputFormat'
             type    = 'select'
             label   = 'Output format'
             options = @('Workbook (.xlsx)', 'Separate CSV files')
             default = 'Workbook (.xlsx)'
         }
+
+        # Appended last, so in a form that uses sub-headings it would otherwise
+        # sit under the final one as if it belonged there.
+        $usesGroups = @($fields | Where-Object {
+            ($_.PSObject.Properties.Name -contains 'group') -and $_.group
+        }).Count -gt 0
+        if ($usesGroups) {
+            $outputField | Add-Member -NotePropertyName group -NotePropertyValue 'Output'
+        }
+
+        $fields += $outputField
 
         $note = ''
         if ($manifest.PSObject.Properties.Name -contains 'note') { $note = [string]$manifest.note }
@@ -147,6 +158,16 @@ function Test-SightlineManifest {
     }
 
     if ($names -contains 'fields') {
+        # A sub-heading covers every field below it until the next one, so a
+        # field without a group placed after a grouped one would look as if it
+        # belonged to that group. Ungrouped fields come first.
+        $seenGroup = $false
+        foreach ($field in @($Manifest.fields)) {
+            $hasGroup = ($field.PSObject.Properties.Name -contains 'group') -and $field.group
+            if ($hasGroup) { $seenGroup = $true }
+            elseif ($seenGroup) { $problems.Add("field '$($field.id)' has no group but follows a grouped field") }
+        }
+
         foreach ($field in @($Manifest.fields)) {
             $fieldNames = $field.PSObject.Properties.Name
 
@@ -164,6 +185,28 @@ function Test-SightlineManifest {
                 if ($fieldNames -notcontains 'options') {
                     $problems.Add("field '$($field.id)' needs options")
                 }
+            }
+
+            # Optional bounds on a number field. Checked here so a manifest that
+            # could never accept any value is caught at load, not at run time.
+            foreach ($bound in @('min', 'max')) {
+                if ($fieldNames -contains $bound) {
+                    if ($field.type -ne 'number') {
+                        $problems.Add("field '$($field.id)' has '$bound' but is not a number field")
+                    } elseif ($field.$bound -isnot [int] -and $field.$bound -isnot [long]) {
+                        $problems.Add("field '$($field.id)' has a '$bound' that is not a whole number")
+                    }
+                }
+            }
+            if ($fieldNames -contains 'min' -and $fieldNames -contains 'max' -and
+                ($field.min -is [int] -or $field.min -is [long]) -and
+                ($field.max -is [int] -or $field.max -is [long]) -and $field.min -gt $field.max) {
+                $problems.Add("field '$($field.id)' has 'min' greater than 'max'")
+            }
+
+            # Optional sub-heading shared by consecutive fields.
+            if ($fieldNames -contains 'group' -and [string]::IsNullOrWhiteSpace([string]$field.group)) {
+                $problems.Add("field '$($field.id)' has an empty 'group'")
             }
 
             # A bad pattern would silently reject everything the admin types,
@@ -261,7 +304,31 @@ function Resolve-SightlineToolParameters {
         }
 
         if ($field.type -eq 'boolean')     { $value = [bool]$value }
-        if ($field.type -eq 'number')      { $value = [int]$value }
+        if ($field.type -eq 'number') {
+            $hasMin = $names -contains 'min'
+            $hasMax = $names -contains 'max'
+
+            if (-not ($hasMin -or $hasMax)) {
+                $value = [int]$value
+            } else {
+                # A bounded field is strict: a fraction or text is an error, not
+                # something to round. The browser checks the same as the admin
+                # types; this is the check that counts, since anything can be
+                # posted to the server.
+                $number = 0
+                if (-not [int]::TryParse([string]$value, [ref]$number)) {
+                    throw "'$($field.label)' must be a whole number."
+                }
+                $value = $number
+            }
+
+            if (($hasMin -and $value -lt $field.min) -or ($hasMax -and $value -gt $field.max)) {
+                $range = if ($hasMin -and $hasMax) { "between $($field.min) and $($field.max)" }
+                         elseif ($hasMin)          { "at least $($field.min)" }
+                         else                      { "at most $($field.max)" }
+                throw "'$($field.label)' must be $range."
+            }
+        }
         if ($field.type -eq 'multiselect') { $value = @($value) }
 
         if ($names -contains 'pattern' -and $field.pattern -and

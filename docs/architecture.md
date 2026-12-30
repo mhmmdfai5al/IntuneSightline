@@ -56,7 +56,13 @@ and a tenant may have consented any of them.
 
 Field types: `text`, `number`, `boolean`, `path`, `select`, `multiselect`, `file`. A `text` field
 may declare a `pattern` and `patternMessage`; the browser validates as the admin types
-and the server re-checks before running.
+and the server re-checks before running. A `number` field may declare `min` and `max`, checked
+the same way.
+
+Any field may declare a `group`: consecutive fields sharing one sit under that
+sub-heading. Fields without a group come first, or the manifest is rejected, since a
+field below a sub-heading reads as part of it. In a form that uses groups, the
+output format core adds at the end is placed under its own **Output** heading.
 
 **`Invoke-Tool.ps1`** exposes one function:
 
